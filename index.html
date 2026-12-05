@@ -289,7 +289,7 @@ const RC=[
 {id:'pieles',n:'Cama de pieles',req:{piel:6,fibra:5},at:'camp',time:70,d:'Mantas de piel sobre el lecho: por la noche descansáis mucho más, recuperáis salud y no pasáis frío.'+' Se construye una vez y aparece en todos vuestros refugios.',grp:'Refugio y muebles'},
 {id:'senal',n:'Hoguera de señal',req:{tronco:2,madera:2,hoja:6,rama:6},at:'peak',time:90,d:'En la cima de la montaña. Enciéndela con una antorcha sin lluvia.',grp:'Escapar'}
 ];
-const OT={palm:{m:2,p:.5,m2:3,p2:1},tree:{m:3,p:.7,m2:2,p2:.45},bush:{m:3,p:.5,m2:2,p2:1},rock:{m:3,p:.45},drift:{m:1,p:.35},shell:{m:1,p:.3},flower:{m:1,p:.5},mush:{m:1,p:.4},pool:{m:1,p:.6,m2:3,p2:1},
+const OT={fspot:{m:1,p:1,m2:3,p2:1},palm:{m:2,p:.5,m2:3,p2:1},tree:{m:3,p:.7,m2:2,p2:.45},bush:{m:3,p:.5,m2:2,p2:1},rock:{m:3,p:.45},drift:{m:1,p:.35},shell:{m:1,p:.3},flower:{m:1,p:.5},mush:{m:1,p:.4},pool:{m:1,p:.6,m2:3,p2:1},
  banana:{m:2,p:.45,m2:2,p2:1},liana:{m:2,p:.7},orchid:{m:1,p:.35},cactus:{m:2,p:.5},shrub:{m:3,p:.7},reed:{m:3,p:.8},bottle:{m:1,p:0},log:{m:1,p:0},debris:{m:1,p:0},crate:{m:1,p:0},carcass:{m:1,p:0},herb:{m:1,p:.4},veg:{m:1,p:.3},track:{m:1,p:0},car:{m:1,p:0},bld:{m:1,p:0},ruinW:{m:1,p:0},barrel:{m:1,p:0},nest:{m:2,p:.25},spring:{m:1,p:0},idol:{m:1,p:0}};
 const ONE=['spring','idol','drift','shell','flower','mush','orchid','bottle','herb','veg','track','carcass','log','debris','crate'];
 const WX=[['Soleado',35],['Nublado',24],['Lluvia',18],['Tormenta',8],['Ola de calor',15]];
@@ -635,7 +635,7 @@ function onHour(){
  else if(S.radio&&day()>=S.radio+2&&h===8)endGame('radio');
 }
 function morning(){
- for(const o of S.objs){const d=OT[o.t];{for(let k=o.a;k<d.m;k++)if(Math.random()<d.p*.12)o.a++;if(d.m2&&(o.t!=='tree'||o.fr))for(let k=o.b;k<Math.min(d.m2,2);k++)if(Math.random()<d.p2*.18)o.b++}}
+ for(const o of S.objs){const d=OT[o.t];if(o.t==='fspot'){o.b=Math.min(3,o.b+1+(Math.random()<.5?1:0));continue}{for(let k=o.a;k<d.m;k++)if(Math.random()<d.p*.12)o.a++;if(d.m2&&(o.t!=='tree'||o.fr))for(let k=o.b;k<Math.min(d.m2,2);k++)if(Math.random()<d.p2*.18)o.b++}}
  for(const c of S.camps)if(c.farm)for(const pl of c.farm.plots){if(pl.c&&pl.w&&pl.d<need(pl.c))pl.d++;pl.w=false}
  for(const a of S.animals)if(a.dead&&day()>=a.dead){a.dead=0;a.hp=AN[a.t].hp;a.x=a.hx;a.y=a.hy}
  for(const o of S.objs)if(o.t==='track'||(o.t==='carcass'&&day()-o.d>=2))o.a=0;
@@ -751,6 +751,7 @@ function objLabel(o){const L=S.tools.lanza;switch(o.t){
  case'cactus':return o.a>0?'Coger higo chumbo':'Chumbera (sin higos hoy)';
  case'shrub':return o.a>0?'Partir ramas secas':'Matorral seco (vuelve mañana)';
  case'reed':return o.a>0?'Cortar juncos (fibra)':'Juncos (vuelven mañana)';
+ case'fspot':return o.b>0?'Pescar en el punto de pesca':'Punto de pesca (no pican más por hoy)';
  case'pool':return L?(o.b>0?'Pescar con la lanza':'Poza vacía por hoy'):(o.a>0?'Atrapar un cangrejo':'Poza con peces (necesitas lanza)')}}
 function target(){
  const p=S.p;
@@ -826,6 +827,7 @@ function gather(o){
  case'crate':o.a=0;setPose(S.p,'work',1);advance(10);crateLoot(o);break;
  case'carcass':{if(o.seen)return log('Mejor no tocarlo. Las moscas no paran.');o.seen=1;const n={boar:'Un jabalí',caiman:'Un caimán',bird:'Un ave grande'}[o.v]||'Un animal';log(`${n} muerto. Ningún animal de la isla deja estas marcas: tres surcos profundos, como de dedos.`);clue('Aparecen animales muertos con tres surcos profundos, como de dedos. Algo caza de noche.');if(dist(S.p,S.c)<160)say(['No lo toques. Vámonos de aquí.','Esto no lo ha hecho un animal normal…','Anoche lo oí. Juraría que lo oí.'][Math.random()*3|0]);if(kidF()&&kNear())ksay('¿Está dormido…?');break}
  case'track':o.a=0;S.p.fear=cl(S.p.fear+8);clue('Por las mañanas aparecen huellas de tres dedos, más grandes que una mano abierta, donde algo rondó de noche.');log('Huellas de tres dedos, más grandes que tu mano abierta. Aún están frescas.');say('¿Qué animal deja unas huellas así…?');break;
+ case'fspot':if(o.b>0)fishGame(o);else log('Hoy los peces ya no se acercan a las rocas. Mañana volverán.');break;
  case'pool':
   if(S.tools.lanza){if(o.b>0)fishGame(o);else log('Ya no quedan peces en esta poza hoy.')}
   else if(o.a>0){advance(10);if(Math.random()<(has('pesca')?.85:.55)){if(add('cangrejo')){o.a--;log('¡Atrapas un cangrejo con las manos!')}}else log('El cangrejo se escapa entre las rocas.')}
@@ -1458,7 +1460,7 @@ function fireGame(c){
 }
 function fishGame(o){
  UI.mode='mini';const pesca=has('pesca'),pool=!!o,dec=()=>{if(o)o.b--;else S.river--},left=()=>o?o.b:S.river;
- ov.innerHTML=`<div class="panel mg"><h2>${pool?'Pesca en la poza':'Pesca en el río'}</h2><p id="fmsg">Espera a que un pez pique el anzuelo… y cuando el corcho se hunda, ¡tira!</p><canvas id="fcv" width="840" height="480" style="width:100%;max-width:420px;aspect-ratio:420/240;border-radius:12px;display:block;margin:6px auto;touch-action:none;cursor:pointer"></canvas><p id="tr">Intentos: 3</p><div class="row"><button data-mg="F">¡Tirar!</button></div></div>`;ov.classList.add('on');
+ ov.innerHTML=`<div class="panel mg"><h2>${o&&o.t==='fspot'?'Punto de pesca':pool?'Pesca en la poza':'Pesca en el río'}</h2><p id="fmsg">Espera a que un pez pique el anzuelo… y cuando el corcho se hunda, ¡tira!</p><canvas id="fcv" width="840" height="480" style="width:100%;max-width:420px;aspect-ratio:420/240;border-radius:12px;display:block;margin:6px auto;touch-action:none;cursor:pointer"></canvas><p id="tr">Intentos: 3</p><div class="row"><button data-mg="F">¡Tirar!</button></div></div>`;ov.classList.add('on');
  const cv=$('#fcv'),g=cv.getContext('2d'),msg=$('#fmsg'),tr=$('#tr');g.scale(2,2);
  const HX=230,SURF=58,COL=pool?[['#f08a3a','#ffd27a'],['#4aa8d8','#bfe8ff'],['#e8c040','#fff0a0'],['#d85a7a','#ffc0d0']]:[['#7a8a5a','#c8d0a0'],['#6a7a8a','#c0ccd8'],['#8a7a4a','#e0d0a0'],['#5a7a6a','#b8d8c8']];
  const F=[];for(let i=0;i<Math.max(2,Math.min(4,left()+1));i++)F.push({x:40+Math.random()*340,y:95+Math.random()*110,vx:(Math.random()<.5?-1:1)*(18+Math.random()*16),ph:Math.random()*6,s:.8+Math.random()*.5,c:COL[i%COL.length],flee:0});
@@ -3382,6 +3384,9 @@ function drawObj(o,t){
  case'shell':if(o.a>0){ctx.fillStyle='#f6aab5';ctx.beginPath();ctx.moveTo(x,y+5);ctx.arc(x,y+5,7,Math.PI*1.1,Math.PI*1.9);ctx.closePath();ctx.fill();ctx.strokeStyle='#d97b8b';ctx.lineWidth=1;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x,y+5);ctx.lineTo(x+i*2.6,y-1);ctx.stroke()}}break;
  case'flower':case'orchid':if(o.a>0){const orc=o.t==='orchid',pc=orc?'#c86bff':['#ff6b9a','#ffd34d','#ffffff','#b48cff'][(o.x+o.y)%4],r=orc?3.6:2.6;ctx.strokeStyle='#3d7d3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x,y-2);ctx.stroke();ctx.fillStyle=pc;for(let i=0;i<5;i++)circ(x+Math.cos(i*1.257)*(r+1),y-4+Math.sin(i*1.257)*(r+1),r);ctx.fillStyle=orc?'#fff2a0':'#f2a12e';circ(x,y-4,2)}break;
  case'mush':if(o.a>0){ctx.fillStyle='#efe6d2';ctx.fillRect(x-2,y-1,4,8);ctx.fillStyle='#d64545';ctx.beginPath();ctx.ellipse(x,y-1,7,5,0,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';circ(x-3,y-3,1.2);circ(x+2,y-4,1.2)}break;
+ case'fspot':{shd(x,y+8,18,5);ctx.fillStyle='#7a5432';ctx.fillRect(x-14,y-4,28,10);ctx.strokeStyle='#5a3a22';ctx.lineWidth=1;for(let i=-10;i<=10;i+=7){ctx.beginPath();ctx.moveTo(x+i,y-4);ctx.lineTo(x+i,y+6);ctx.stroke()}ctx.fillStyle='#5a3a22';ctx.fillRect(x-13,y+6,3,6);ctx.fillRect(x+10,y+6,3,6);
+  ctx.strokeStyle='#c8b060';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+16,y-30);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+16,y-30);ctx.quadraticCurveTo(x+24,y-12,x+26,y+8+Math.sin(t*2)*1.5);ctx.stroke();ctx.fillStyle='#e0452f';circ(x+26,y+8+Math.sin(t*2)*1.5,2);
+  ctx.fillStyle='#8a6a4a';ctx.fillRect(x-12,y-12,8,8);ctx.fillStyle='#6a4a2a';ctx.fillRect(x-12,y-12,8,2);if(o.b>0){ctx.fillStyle='rgba(10,30,40,.45)';for(let k=0;k<o.b;k++)ell(x+22+Math.sin(t*1.2+k*2)*10,y+14+Math.cos(t+k)*4,4,1.8)}break}
  case'pool':ctx.fillStyle='rgba(5,45,65,.35)';ell(x,y,13,9);ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,13,9,0,0,7);ctx.stroke();
   if(o.b>0){ctx.fillStyle='rgba(10,30,40,.5)';ell(x+Math.sin(t*1.3+o.x)*6,y+Math.cos(t+o.y)*3,4,2)}
   if(o.a>0){ctx.fillStyle='#e0533a';ell(x+10,y+6,3.5,2.5)}break;
@@ -3566,7 +3571,7 @@ function show(n){scr=n;document.querySelectorAll('.screen').forEach(s=>s.classLi
 /* ---------- partidas guardadas: 3 huecos ---------- */
 let SLOT=1;const SK3=n=>SAVE+'-'+n,SKM=n=>SAVE+'-m'+n;
 const THIN={bush:.2,banana:.2,palm:.33,tree:.5,rock:.45,cactus:.25,shrub:.25,reed:.25,liana:.25,flower:.22,mush:.2,herb:.22,veg:.35,shell:.2,drift:.25,orchid:.4,pool:.45,nest:.45};
-const FOODT={palm:1,tree:1,bush:1,banana:1,pool:1,nest:1,cactus:1};
+const FOODT={fspot:1,palm:1,tree:1,bush:1,banana:1,pool:1,nest:1,cactus:1};
 const PROPT=['car','bld','ruinW','barrel'];
 function propLoot(o){const r=Math.random(),L=[];let tx='';
  if(o.t==='car'){tx=['En la guantera del jeep','En la caja del camión','Bajo el asiento del tractor'][o.v||0];if(r<.25)L.push(['cuerda',1]);else if(r<.42)L.push(['pilas',1]);else if(r<.55)L.push(['lata',1]);else if(r<.6)L.push(['bidon',1]);else if(r<.75)L.push(['madera',1])}
@@ -3574,6 +3579,9 @@ function propLoot(o){const r=Math.random(),L=[];let tx='';
  else if(o.t==='ruinW'){tx='Entre las piedras de las ruinas';if(r<.4)L.push(['piedra',2]);else if(r<.5)L.push(['pedernal',1]);if(Math.random()<.1)clue('Algunas ruinas de la isla tienen grabado un disco de cuatro partes: el talismán.')}
  else{tx='Dentro del bidón';if(r<.12)L.push(['bidon',1])}
  for(const[k,n]of L)add(k,n,true);log(L.length?`${tx} encuentras ${L.map(([k,n])=>`${IT[k].n.toLowerCase()}${n>1?' ×'+n:''}`).join(' y ')}.`:`${tx} no queda nada útil.`)}
+function addFishSpot(){if(G.objs.some(o=>o.t==='fspot'))return;const cv=G.cave,tl=G.tl,occ=new Set(G.objs.map(o=>o.y*W+o.x));let best=null,bd=1e9;
+ for(let y=cv.y-28;y<=cv.y+28;y++)for(let x=cv.x-28;x<=cv.x+28;x++){if(x<2||y<2||x>=W-2||y>=H-2)continue;const i=y*W+x;if(tl[i]!==2||occ.has(i)||G.path&&G.path[i])continue;const sea=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>tl[(y+b)*W+x+a]===1).length;if(!sea)continue;const d=Math.hypot(x-cv.x,y-cv.y);if(d<5)continue;const sc=d-sea*2;if(sc<bd){bd=sc;best={x,y}}}
+ if(best)G.objs.push({t:'fspot',x:best.x,y:best.y,a:1,b:3})}
 function fillEmpty(){const tl=G.tl,rg=G.rg,CS=12,occ=new Uint8Array(W*H);for(const o of G.objs)occ[o.y*W+o.x]=1;const P=Object.values(G.poi);let made=0;
  const okT=(x,y)=>{if(x<2||y<2||x>=W-2||y>=H-2)return false;const i=y*W+x,t=tl[i];return t>=2&&t!==6&&t!==7&&t!==15&&t!==17&&t!==18&&!occ[i]&&!(G.path&&G.path[i])};
  for(let cy=0;cy<H;cy+=CS)for(let cx=0;cx<W;cx+=CS){let land=0,n=0;for(let y=cy;y<Math.min(H,cy+CS);y++)for(let x=cx;x<Math.min(W,cx+CS);x++){const t=tl[y*W+x];if(t>=2&&t!==6&&t!==7)land++;if(occ[y*W+x])n++}
@@ -3585,7 +3593,7 @@ function fillEmpty(){const tl=G.tl,rg=G.rg,CS=12,occ=new Uint8Array(W*H);for(con
   add1(main,px,py,(hash(px,py,405)*(main==='bld'?4:3))|0);made++;
   const ex=1+((hash(px,py,406)*3)|0);for(let k=0;k<ex;k++){const x=px+(((hash(px,py,410+k)*7)|0)-3),y=py+(((hash(px,py,420+k)*5)|0)-2);if(x===px&&y===py)continue;const tp=main==='ruinW'?'ruinW':hash(x,y,430)<.6?'barrel':main;add1(tp,x,y,tp==='ruinW'?3+((hash(x,y,431)*2)|0):(hash(x,y,432)*3)|0)}}
  G.props=made}
-function baseObjs(){if(!G.thin){G.thin=1;G.objs=G.objs.filter(o=>!THIN[o.t]||hash(o.x,o.y,77)<THIN[o.t]);for(const o of G.objs)if(o.t==='tree'&&o.fr&&hash(o.x,o.y,21)<.68){o.fr=0;o.b=0}for(const o of G.objs)if(FOODT[o.t]){if(o.b)o.b=Math.min(o.b,1+(hash(o.x,o.y,13)<.4?1:0));if(o.t==='bush'||o.t==='banana'||o.t==='cactus'||o.t==='nest')o.a=Math.min(o.a,1+(hash(o.x,o.y,17)<.4?1:0))}if(G.anim)G.anim=G.anim.filter(a=>hash(a.x,a.y,91)<.22*Math.min(1,W*H/(760*608)));fillEmpty()}G.okey=new Map();for(const o of G.objs)G.okey.set(o.t+','+o.x+','+o.y,JSON.stringify(o))}
+function baseObjs(){if(!G.thin){G.thin=1;G.objs=G.objs.filter(o=>!THIN[o.t]||hash(o.x,o.y,77)<THIN[o.t]);for(const o of G.objs)if(o.t==='tree'&&o.fr&&hash(o.x,o.y,21)<.68){o.fr=0;o.b=0}for(const o of G.objs)if(FOODT[o.t]){if(o.b)o.b=Math.min(o.b,1+(hash(o.x,o.y,13)<.4?1:0));if(o.t==='bush'||o.t==='banana'||o.t==='cactus'||o.t==='nest')o.a=Math.min(o.a,1+(hash(o.x,o.y,17)<.4?1:0))}if(G.anim)G.anim=G.anim.filter(a=>hash(a.x,a.y,91)<.22*Math.min(1,W*H/(760*608)));fillEmpty();addFishSpot()}G.okey=new Map();for(const o of G.objs)G.okey.set(o.t+','+o.x+','+o.y,JSON.stringify(o))}
 function packObjs(){const seen=new Set(),oc=[];for(const o of S.objs){const k=o.t+','+o.x+','+o.y;seen.add(k);if(G.okey.get(k)!==JSON.stringify(o))oc.push(o)}const or=[];for(const k of G.okey.keys())if(!seen.has(k))or.push(k);return{oc,or}}
 function unpackObjs(p){if(Array.isArray(p))return p;const rm=new Set(p.or),ch=new Map(p.oc.map(o=>[o.t+','+o.x+','+o.y,o])),out=[];for(const o of G.objs){const k=o.t+','+o.x+','+o.y;if(rm.has(k))continue;if(ch.has(k)){out.push(ch.get(k));ch.delete(k)}else out.push(o)}for(const o of ch.values())out.push(o);return out}
 function slotMeta(n){try{return JSON.parse(store.get(SKM(n)))}catch(e){return null}}
