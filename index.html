@@ -577,7 +577,7 @@ function terrCost(ch){if(S.inside)return 1;const t=tileAt(ch.x,ch.y),hr=hour();l
  if(S.weather==='Lluvia')c*=1.3;else if(S.weather==='Ola de calor')c*=1.3;else if(S.weather==='Nublado')c*=1;
  const ci=nearestCamp(ch),cp=S.camps[ci];if(cp&&dist(ch,cp)>70*T)c*=1.2;return c}
 function dayWeather(){const hr=hour();if(hr<8||hr>20||S.inside&&0)return;const p=hr>=14?.17:.11;if(Math.random()>p)return;
- const harsh=Math.random()<.6;let w;if(harsh){const op=['Lluvia','Lluvia','Ola de calor'];if(day()>=5)op.push('Tormenta','Tormenta');if(hr<11||hr>17)op.splice(op.indexOf('Ola de calor'),1);w=op[Math.random()*op.length|0]}else w=['Soleado','Nublado'][Math.random()*2|0];
+ const harsh=Math.random()<.6;let w;if(harsh){const op=['Lluvia','Lluvia','Ola de calor'];if(day()>=6)op.push('Tormenta','Tormenta');if(hr<11||hr>17)op.splice(op.indexOf('Ola de calor'),1);w=op[Math.random()*op.length|0]}else w=['Soleado','Nublado'][Math.random()*2|0];
  if(S.storm1===day()-1&&w==='Tormenta'&&hr<12)w='Lluvia';if(w===S.weather)return;const old=S.weather;S.weather=w;
  const M={Tormenta:'El cielo se cierra de golpe: ¡se ha levantado una tormenta! Fuera del refugio cansa muchísimo y estropea la ropa.',Lluvia:'Empieza a llover con fuerza. Avanzar por el barro cansa más.','Ola de calor':'El sol aprieta de repente: ola de calor. Bebed a menudo; caminar agota.',Soleado:'Las nubes se abren y sale el sol.',Nublado:'El cielo se cubre de nubes.'};
  log(`${hr}:00 · ${M[w]||'El tiempo cambia: '+w+'.'}`);if(['Tormenta','Lluvia','Ola de calor'].includes(w)&&dist(S.p,S.c)<200&&Math.random()<.6)setTimeout(()=>say(w==='Tormenta'?'¡Hay que buscar refugio ya!':w==='Lluvia'?'Con esta lluvia no vamos a llegar muy lejos…':'Este calor me está matando. ¿Paramos a beber?'),900)}
@@ -612,11 +612,11 @@ function onHour(){
  const h=Math.round(hour())%24;
  if(h===6)morning();
  dayWeather();
- if(h===13&&Math.random()<.3&&!(S.weather==='Tormenta'&&Math.random()<.7)){let w=pickWeather();if(w==='Tormenta'&&day()<5)w='Lluvia';if(w!==S.weather){S.weather=w;log(`El tiempo cambia: ${w}.`)}}
+ if(h===13&&Math.random()<.3&&!(S.weather==='Tormenta'&&Math.random()<.7)){let w=pickWeather();if(w==='Tormenta'&&day()<6)w='Lluvia';if(w!==S.weather){S.weather=w;log(`El tiempo cambia: ${w}.`)}}
  if(h===18&&!S.sleeping&&!S.inside){const ci=nearestCamp(S.p);if(ci==null||dist(S.p,S.camps[ci])>35*T){log('El sol empieza a caer y el refugio queda lejos. De noche hace frío, cansa el doble y algo ronda entre los árboles.');say('Se está haciendo tarde… deberíamos volver ya.')}}
  if(h===19&&!S.sleeping){log('Cae la noche. Junto a una hoguera encendida podréis descansar y hablar de verdad.');say('Se hace de noche… ¿nos sentamos junto al fuego?')}
  for(const c of new Set(S.camps.map(c=>c.rain).filter(Boolean)))if(raining())c.w=Math.min(24,c.w+(S.weather==='Tormenta'?4:2));
- if(S.weather==='Tormenta'){S.lastStorm=day();if(!S.storm1&&day()>=5)S.storm1=day()}
+ if(S.weather==='Tormenta'){S.lastStorm=day();if(!S.storm1&&day()>=6)S.storm1=day()}
  if(h===7||h===19)tideLogs();
  if(raining()){
   if(S.inv.cuenco&&!sheltered(S.p)){S.inv.cuenco--;if(!S.inv.cuenco)delete S.inv.cuenco;S.inv.cuencoAgua=(S.inv.cuencoAgua||0)+1;log('La lluvia llena un cuenco de agua.')}
@@ -655,7 +655,7 @@ function morning(){  famMorning();if(chapNow()>=1&&day()>=3&&!S.flags.hzClaw&&!S
  if(Math.random()<.35&&G.beach.length){const i=G.beach[Math.random()*G.beach.length|0];if(G.og[i]<0){S.objs.push({t:'bottle',x:i%W,y:(i/W)|0,a:1,b:0});G.og[i]=S.objs.length-1}}
  S.river=3;
  for(const o of S.objs)if((o.t==='debris'||o.t==='log')&&o.d&&day()-o.d>=3)o.a=0;
- if(S.lastStorm===day()-1)setTimeout(stormBounty,0);S.weather=pickWeather();if(S.weather==='Tormenta'&&day()<5)S.weather='Lluvia';let tmp=false;if(!S.storm1&&!S.kid&&day()>=5){S.weather='Tormenta';S.storm1=day();tmp=true}else if(S.weather==='Tormenta'&&!S.storm1&&day()>=5)S.storm1=day();if(S.storm1===day()-1&&S.weather==='Tormenta')S.weather='Nublado';
+ if(S.lastStorm===day()-1)setTimeout(stormBounty,0);S.weather=pickWeather();if(S.weather==='Tormenta'&&day()<6)S.weather='Lluvia';let tmp=false;if(!S.storm1&&!S.kid&&day()>=6){S.weather='Tormenta';S.storm1=day();tmp=true}else if(S.weather==='Tormenta'&&!S.storm1&&day()>=6)S.storm1=day();if(S.storm1===day()-1&&S.weather==='Tormenta')S.weather='Nublado';
  log(`Amanece el día ${day()}. Tiempo: ${S.weather}.`);if(tmp){log('El cielo se ha puesto negro sobre el mar: se acerca un temporal. Mejor no alejarse del refugio.');setTimeout(()=>say('Esto pinta muy mal… Hoy toca quedarse cerca del refugio.'),1200)}if(day()>1&&Math.random()<.1)setTimeout(wreckDrift,0);
  if(day()>2&&S.restKey!==day()-1&&dist(S.p,S.c)<200){aff(-1);log(`${S.c.name} echó de menos vuestra charla junto al fuego.`)}
  const bf=buff();if(bf==='unidos')log('Os despertáis con ánimo: hoy os cansaréis menos y encontraréis más cosas.');else if(bf==='distante')log(`${S.c.name} está algo distante esta mañana.`);
@@ -2483,7 +2483,7 @@ function kidHour(){
  if(k.care>=60&&!S.flags.fam){S.flags.fam=true;famAdd(10);S.pend.push('familia');ksay(`Buenas noches, ${famTerm(S.p)}. Buenas noches, ${famTerm(S.c)}.`)}
 }
 function kidMorning(){
- const k=S.kid;if(!S.kid&&S.storm1&&day()>S.storm1&&day()>=6)return spawnKid();if(!kidF()||k.mode!=='wait')return;
+ const k=S.kid;if(!S.kid&&((S.storm1&&day()>S.storm1&&day()>=7)||day()>=8))return spawnKid();if(!kidF()||k.mode!=='wait')return;
  const c=S.camps[k.wc];if(!c)return;let m=[];
  if(c.farm){for(const pl of c.farm.plots)if(pl.c)pl.w=true;m.push('ha regado el huerto')}
  if(k.wc===0){let n=0;while(n<2&&(S.store.rama||0)>=1&&(S.store.fibra||0)>=1){S.store.rama--;S.store.fibra--;S.store.antorcha=(S.store.antorcha||0)+1;n++}for(const x of['rama','fibra'])if(S.store[x]<=0)delete S.store[x];if(n)m.push(`ha hecho ${n} antorcha${n>1?'s':''} y las ha dejado en el arcón`)}
