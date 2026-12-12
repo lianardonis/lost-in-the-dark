@@ -279,7 +279,7 @@ const RC=[
 {id:'cesta',n:'Cesta de fibra',req:{fibra:5,rama:2},tool:1,time:40,d:'La mochila pasa de 30 a 60 objetos.',grp:'Herramientas y exploración'},
 {id:'hacha',n:'Hacha de obsidiana',req:{obsidiana:1,piedra:1,rama:1,cuerda:1},needs:'cuchillo',tool:1,time:40,d:'Abre paso entre las marañas de la jungla.',grp:'Herramientas y exploración'},
 {id:'balsa',n:'Balsa',req:{tronco:3,cuerda:2,flotador:2},tool:1,time:90,d:'Permite cruzar los ríos profundos.',grp:'Herramientas y exploración'},
-{id:'escalada',n:'Equipo de escalada',req:{cuerda:3,garfio:1,rama:1},needs:'cuchillo',tool:1,time:60,d:'Garfio y cuerda para subir acantilados.',grp:'Herramientas y exploración'},
+{id:'repelente',n:'Ungüento repelente',req:{hierba:3,flor:2,coco:1},tool:1,time:30,d:'Hierbas machacadas con aceite de coco. Espanta a los mosquitos de la jungla: sin él, las picaduras traen fiebre.',grp:'Herramientas y exploración'},{id:'sombrero',n:'Sombreros de hoja de palma',req:{hoja:8,fibra:4},tool:1,time:30,d:'Uno para cada uno. Protegen del sol abrasador de la llanura árida del oeste.',grp:'Herramientas y exploración'},{id:'botas',n:'Botas de piel',req:{piel:3,cuerda:2},needs:'cuchillo',tool:1,time:50,d:'Para el pantano: avanzáis más rápido por el barro y las sanguijuelas no os alcanzan.',grp:'Herramientas y exploración'},{id:'mascara',n:'Máscaras de tela',req:{fibra:6,piel:1,cuerda:1},needs:'cuchillo',tool:1,time:40,d:'Paños gruesos para cubrir boca y nariz. Sin ellos no se puede respirar en las laderas altas del volcán.',grp:'Herramientas y exploración'},{id:'escalada',n:'Equipo de escalada',req:{cuerda:3,garfio:1,rama:1},needs:'cuchillo',tool:1,time:60,d:'Garfio y cuerda para subir acantilados.',grp:'Herramientas y exploración'},
 {id:'mojon',n:'Mojón de piedras',req:{piedra:3},time:10,d:'Una pila de piedras con un trapo rojo para marcar un lugar. Aparece en el mapa.',grp:'Herramientas y exploración'},
 {id:'ropaF',n:'Ropa de fibra',req:{fibra:6,hoja:4},time:60,d:'Ropa nueva cuando la vieja está hecha jirones.',grp:'Ropa'},
 {id:'ropaP',n:'Ropa de piel',req:{piel:2,fibra:3},needs:'cuchillo',time:80,d:'La mejor ropa: dura mucho y abriga.',grp:'Ropa'},
@@ -581,7 +581,7 @@ function dayWeather(){const hr=hour();if(hr<8||hr>20||S.inside&&0)return;const p
  if(S.storm1===day()-1&&w==='Tormenta'&&hr<12)w='Lluvia';if(w===S.weather)return;const old=S.weather;S.weather=w;
  const M={Tormenta:'El cielo se cierra de golpe: ¡se ha levantado una tormenta! Fuera del refugio cansa muchísimo y estropea la ropa.',Lluvia:'Empieza a llover con fuerza. Avanzar por el barro cansa más.','Ola de calor':'El sol aprieta de repente: ola de calor. Bebed a menudo; caminar agota.',Soleado:'Las nubes se abren y sale el sol.',Nublado:'El cielo se cubre de nubes.'};
  log(`${hr}:00 · ${M[w]||'El tiempo cambia: '+w+'.'}`);if(['Tormenta','Lluvia','Ola de calor'].includes(w)&&dist(S.p,S.c)<200&&Math.random()<.6)setTimeout(()=>say(w==='Tormenta'?'¡Hay que buscar refugio ya!':w==='Lluvia'?'Con esta lluvia no vamos a llegar muy lejos…':'Este calor me está matando. ¿Paramos a beber?'),900)}
-function tick(st){
+function tick(st){  zoneTick(st/60);
  const h=st/60,sl=S.sleeping?.5:1,heat=S.weather==='Ola de calor'?1.7:1,bf=buff(),ef=bf==='unidos'?.75:bf==='bien'?.9:1,hr=hour();
  for(const ch of[S.p,S.c]){
   const rs=ch.skill==='resist'?.75:1,arid=tileAt(ch.x,ch.y)===9&&hr>9&&hr<18?1.4:1;
@@ -608,7 +608,7 @@ function tick(st){
  if(S.tools.linterna&&S.bat>0&&isNight()&&!S.inside&&!S.sleeping&&S.torch<=0){S.bat=Math.max(0,S.bat-h);if(S.bat<=0)log('La linterna se ha quedado sin pilas.')}
 }
 function onHour(){
- taskResolve();compInjure();campDmgHour();famHour();if(S.c.inj&&S.t>S.c.inj.until){S.c.inj=null;S.c.lean=false;say('¡El tobillo ya no me duele! Puedo caminar bien otra vez.')}
+ taskResolve();compInjure();campDmgHour();famHour();horrorHour();if(S.c.inj&&S.t>S.c.inj.until){S.c.inj=null;S.c.lean=false;say('¡El tobillo ya no me duele! Puedo caminar bien otra vez.')}
  const h=Math.round(hour())%24;
  if(h===6)morning();
  dayWeather();
@@ -641,7 +641,7 @@ function onHour(){
  else if(S.radio&&day()>=S.radio+2&&h===8)endGame('radio');
 }
 function trySoon(fn,n=0){if(n>40)return;if(UI.mode||UI.mini||S.sleeping)return setTimeout(()=>trySoon(fn,n+1),2500);fn()}
-function morning(){  famMorning();
+function morning(){  famMorning();if(chapNow()>=1&&day()>=3&&!S.flags.hzClaw&&!S.myst.temple){S.flags.hzClaw=1;S.p.fear=cl(S.p.fear+15);trySoon(()=>dlg([{text:'Al salir de la cueva os quedáis helados. En la roca de la entrada hay tres surcos profundos, a la altura de vuestra cabeza. Recientes.'},{who:'c',text:'Anoche… eso estuvo aquí. Justo aquí. Mientras dormíamos.',choices:[{t:'«El fuego lo mantuvo fuera»',f:()=>{clue('La Sombra se acerca a la cueva de noche. Solo el fuego la mantiene fuera.')}},{t:'«Tenemos que estar preparados»',f:()=>{aff(1);clue('La Sombra se acerca a la cueva de noche. Solo el fuego la mantiene fuera.')}}]}]))}
  if(S.storm1&&day()===S.storm1+1&&!S.flags.stormDmg){S.flags.stormDmg=1;const c0=S.camps[0];if(c0){c0.dmg=Math.max(c0.dmg||0,55);setTimeout(()=>{log('El temporal ha destrozado parte del refugio: el techo gotea y el viento se cuela por todas partes. Habrá que repararlo (en el menú del refugio).');say('Mira cómo ha quedado todo… Tenemos que arreglarlo antes de que vuelva a llover.')},3000)}}
  if(day()>=9&&!S.flags.ship1&&!S.myst.faro&&Math.random()<.6)setTimeout(()=>trySoon(shipScene),4000);
  for(const o of S.objs){const d=OT[o.t];if(o.t==='fspot'){o.b=Math.min(3,o.b+1+(Math.random()<.5?1:0));continue}{for(let k=o.a;k<d.m;k++)if(Math.random()<d.p*.12)o.a++;if(d.m2&&(o.t!=='tree'||o.fr))for(let k=o.b;k<Math.min(d.m2,2);k++)if(Math.random()<d.p2*.18)o.b++}}
@@ -1324,7 +1324,9 @@ function sleep(ci,intim){
   if(intim){S.warmDay=day();aff(4);S.buff={lvl:'unidos',day:day()};S.intim=(S.intim||0)+1;log('Amanecéis abrazados.');say('Buenos días… ¿has dormido bien?');checkDeath();return}
   log(`Dormís hasta las ${clock()}.`+(S.together?' Dormís juntos, dándoos calor.':' Cada uno en su sitio.')+(ci<0?(inCabin()?' En la cabaña se está a salvo.':' En el búnker se está a salvo.'):(night?(c.fire.fuel>0?' El fuego os mantuvo calientes.':' Sin fuego, la noche ha sido fría.'):'')));
   checkDeath()};
+ const mv=!intim&&night&&ci>=0&&!S.inside&&chapNow()>=2&&!S.myst.temple&&c.fire.fuel<total/60*.6&&Math.random()<[0,0,.3,.45,.6,.7][chapNow()];
  UI.mode='zz';UI.zzT=1.8;UI.zzFn=()=>{
+  if(mv)return sleepVisit(c,ci,total,finish);
   if(!nm)return finish(total);
   const first=total*.45;S.sleeping=true;advance(first);S.sleeping=false;if(S.ended)return;
   const k=S.kid,pc=S.c,cn=compNear(),fire=ci>=0&&c.fire.fuel>0;setPose(k,'sit',99);
@@ -1877,18 +1879,19 @@ function updateAnimals(dt){
 }
 function updateMon(dt){
  const m=S.mon,h=hour(),night=h>=20||h<5;
- if(!night||day()<2||S.myst.temple){m.on=false;return}
+ if(!monAct()){m.on=false;return}
  if(!m.on){if(S.t>=(m.next||0)&&!S.inside){const now=performance.now()/1000;
    if(!m.warn){m.warn=now+10;m.wan=Math.random()*6.28;m.wst=0;sfx('growl',.3,Math.cos(m.wan));log('A lo lejos, algo enorme se abre paso entre los árboles…');if(compNear())setTimeout(()=>say(['¿Has oído eso? …Viene algo.','Shh… escucha. Los árboles crujen.','Eso no es un jabalí. Busquemos el fuego.'][Math.random()*3|0]),900)}
    else if(now<m.warn){m.wst-=dt;if(m.wst<=0){const k=1-(m.warn-now)/10;m.wst=1.6-k*.8;const pan=Math.cos(m.wan);sfx('step',.25+k*.5,pan);if(Math.random()<.35)sfx('crack',.2+k*.5,pan);if(Math.random()<.2)sfx('growl',.2+k*.4,pan)}}
-   else{m.warn=0;for(let k=0;k<30;k++){const an=m.wan+(Math.random()-.5)*.8,x=S.p.x+Math.cos(an)*18*T,y=S.p.y+Math.sin(an)*18*T;if(passable(x,y)){m.x=x;m.y=y;m.on=true;m.was=true;m.flash=performance.now();m.lunge=0;m.frz=0;m.lt=3+Math.random()*3;sfx('growl',1.1,Math.cos(an));setTimeout(()=>sfx('wail',.7,Math.cos(an)),350);if(compNear())setTimeout(()=>say(['¡Está ahí! ¡Corre!','¡Esos ojos…! ¡Vámonos, YA!','¡No mires atrás! ¡Al fuego!'][Math.random()*3|0]),500);if(!S.flags.runTip){S.flags.runTip=1;log('¡Corre! Mantén Mayús (o el botón Correr) y busca la luz de una hoguera.')}break}}}}return}
- const d=dist(m,S.p),lit=inLight(S.p);let tx=S.p.x,ty=S.p.y,sp=d>14*T?150:128;
- if(lit){const Rr=7.5*T;if(d<Rr){tx=m.x+(m.x-S.p.x);ty=m.y+(m.y-S.p.y)}else{const an=Math.atan2(m.y-S.p.y,m.x-S.p.x)+.6;tx=S.p.x+Math.cos(an)*Rr;ty=S.p.y+Math.sin(an)*Rr;sp=50}}
+   else if(chapNow()<1){m.warn=0;m.next=S.t+300;sfx('wail',.5,Math.cos(m.wan));log('Un aullido larguísimo, que no se parece a nada que conozcas… y luego, silencio.')}else{m.warn=0;for(let k=0;k<30;k++){const an=m.wan+(Math.random()-.5)*.8,x=S.p.x+Math.cos(an)*18*T,y=S.p.y+Math.sin(an)*18*T;if(passable(x,y)){m.x=x;m.y=y;m.on=true;m.was=true;m.flash=performance.now();m.lunge=0;m.frz=0;m.lt=3+Math.random()*3;sfx('growl',1.1,Math.cos(an));setTimeout(()=>sfx('wail',.7,Math.cos(an)),350);if(compNear())setTimeout(()=>say(['¡Está ahí! ¡Corre!','¡Esos ojos…! ¡Vámonos, YA!','¡No mires atrás! ¡Al fuego!'][Math.random()*3|0]),500);if(!S.flags.runTip){S.flags.runTip=1;log('¡Corre! Mantén Mayús (o el botón Correr) y busca la luz de una hoguera.')}break}}}}return}
+ let V=S.p;{const cs=[S.p];if(compNear()&&S.c.mode==='follow')cs.push(S.c);if(kidF()&&S.kid.mode==='follow'&&dist(S.kid,S.p)<10*T)cs.push(S.kid);const ul=cs.filter(x=>!inLight(x));if(ul.length)V=ul.reduce((a,b)=>dist(a,m)<dist(b,m)?a:b)}m.vic=V===S.p?'p':V===S.c?'c':'k';
+ const d=dist(m,V),lit=inLight(V);let tx=V.x,ty=V.y,sp=(d>14*T?150:128)*(1+.04*chapNow());
+ if(lit){const Rr=7.5*T;if(d<Rr){tx=m.x+(m.x-V.x);ty=m.y+(m.y-V.y)}else{const an=Math.atan2(m.y-V.y,m.x-V.x)+.6;tx=V.x+Math.cos(an)*Rr;ty=V.y+Math.sin(an)*Rr;sp=50}}
  if(!lit&&d<12*T&&d>2*T){m.lt=(m.lt||4)-dt;if(m.frz>0){m.frz-=dt;sp=0;if(m.frz<=0){m.lunge=.7;sfx('growl',.9,(m.x-S.p.x)/(8*T))}}else if(m.lunge>0){m.lunge-=dt;sp=178}else if(m.lt<=0){m.lt=4+Math.random()*4;m.frz=.55+Math.random()*.5;sfx('breath',.8,(m.x-S.p.x)/(8*T))}}
  if(compNear()&&d<8*T&&(m.ps||0)<S.t){m.ps=S.t+25;say(['Está aquí… no mires atrás.','¡Corre! ¡CORRE!','Lo oigo respirar…','¡Por aquí, rápido!'][Math.random()*4|0])}
  const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy)||1;if(dd>4&&sp>0){m.x=cl(m.x+dx/dd*sp*dt,0,W*T);m.y=cl(m.y+dy/dd*sp*dt,0,H*T);m.vx=dx}
  m.lx=m.x;m.ly=m.y;
- if(!lit&&d<1.2*T){sfx('growl',1.2,0);sfx('crack',1,0);hurt(S.p,22,'mon');if(dist(S.c,S.p)<3*T)S.c.fear=cl(S.c.fear+40);m.on=false;m.next=S.t+150*(S.flags.monWeak?2:1);if(!S.flags.monSeen){S.flags.monSeen=true;clue('Algo enorme ronda la isla de noche. Las llamas lo mantienen lejos.');S.pend.push('sombra')}return}
+ if(!lit&&d<1.2*T){sfx('growl',1.2,0);sfx('crack',1,0);if(V===S.kid){S.kid.hp=Math.max(8,S.kid.hp-monDmg());S.p.fear=cl(S.p.fear+30);log(`¡La Sombra se abalanza sobre ${S.kid.name}! (−${monDmg()} de salud)`);ksay('¡¡AYUDA!!');if(compNear())setTimeout(()=>say('¡KIDO! ¡No, no, no…!'),400)}else hurt(V,monDmg(),'mon');if(V!==S.c&&dist(S.c,S.p)<3*T)S.c.fear=cl(S.c.fear+40);m.on=false;m.next=S.t+(chapNow()>=5?60:chapNow()>=4?90:150)*(S.flags.monWeak?2:1);if(!S.flags.monSeen){S.flags.monSeen=true;clue('Algo enorme ronda la isla de noche. Las llamas lo mantienen lejos.');S.pend.push('sombra')}return}
  if(d<16*T){m.snd=(m.snd||0)-dt;if(m.snd<=0){m.snd=(d<6*T?2.5:4)+Math.random()*4;monSound(m,d)}}
  if(Math.random()<.015*dt){const v=S.animals.find(a=>!a.dead&&dist(a,m)<10*T);if(v){v.dead=day()+4;carcassAt(Math.floor(v.x/T),Math.floor(v.y/T),v.t==='snake'?'bird':v.t);if(dist(m,S.p)<18*T){sfx('squeal',.6,(v.x-S.p.x)/(8*T));setTimeout(()=>sfx('growl',.5,(v.x-S.p.x)/(8*T)),500)}}}
  if(d<13*T){const k=1-d/(13*T);S.p.fear=cl(S.p.fear+k*9*dt);if(dist(S.c,m)<13*T)S.c.fear=cl(S.c.fear+k*7*dt);
@@ -3031,6 +3034,46 @@ function compFear(id){const c=S.c;if(!compNear()||S.flags['fear_'+id+day()])retu
  setTimeout(()=>dlg([{who:'c',text:rnd(['Este sitio me da escalofríos… ¿Me das la mano?','No me gusta nada este lugar. ¿Puedo cogerte de la mano?','Oye… no te separes de mí, ¿vale? Dame la mano.']),choices:[{t:'Darle la mano',f:()=>{c.hand=S.t+120;aff(3);c.fear=cl((c.fear||0)-20);say('…Gracias. Así mejor.')}},{t:'«Tranquil'+suf(c)+', estoy aquí»',f:()=>{aff(1)}},{t:'«No pasa nada, sígueme»',f:()=>{}}]}]),500)}
 
 
+
+/* ---------- la Sombra y peligros de zona ---------- */
+function canopy(){if(S.inside||chapNow()<3||S.myst.temple)return false;const t=tileAt(S.p.x,S.p.y);if(t!==8&&t!==11)return false;const h=hour();return h>=16.5||h<7.5||S.weather==='Tormenta'||S.weather==='Lluvia'}
+function monAct(){const ch=chapNow(),h=hour();if(S.myst.temple||day()<2)return false;if(h>=20||h<5)return true;if(ch>=5&&(h>=18.5||h<6))return true;if(ch>=3&&canopy())return true;return false}
+function monDmg(){return[22,24,26,30,34,38][chapNow()]}
+function monSpawn(an,r){const m=S.mon;for(let k=0;k<30;k++){const a2=an+(Math.random()-.5)*.8,x=S.p.x+Math.cos(a2)*r*T,y=S.p.y+Math.sin(a2)*r*T;if(passable(x,y)){m.x=x;m.y=y;m.on=true;m.was=true;m.warn=0;m.flash=performance.now();m.lunge=0;m.frz=0;m.lt=3+Math.random()*3;sfx('growl',1.1,Math.cos(a2));setTimeout(()=>sfx('wail',.7,Math.cos(a2)),350);return true}}return false}
+const ZONES={jungle:{tool:'repelente',n:'Ungüento repelente',w:'Nubes de mosquitos zumban entre los árboles. Sin un ungüento repelente, las picaduras traen fiebre.',c:'Me están comiendo viv'+'os los mosquitos… Necesitamos algo que los espante.'},arid:{tool:'sombrero',n:'Sombreros de hoja de palma',w:'El sol cae a plomo sobre la llanura. Sin algo que os cubra la cabeza, la sed y la insolación os destrozarán a mediodía.',c:'Este sol… me va a estallar la cabeza. Deberíamos hacernos algo para taparnos.'},swamp:{tool:'botas',n:'Botas de piel',w:'El barro os traga hasta las rodillas y algo se os pega a las piernas: sanguijuelas. Con botas de piel avanzaríais mucho mejor.',c:'¡Puaj! ¡Tengo una sanguijuela! Así no podemos seguir…'},gas:{tool:'mascara',n:'Máscaras de tela',w:'Un olor a huevo podrido os quema la garganta: gases del volcán. Sin máscaras, aquí arriba os ahogaréis.',c:'No puedo… respirar… ¡Bajemos, ya!'}};
+function zoneOf(ch){const i=Math.floor(ch.y/T)*W+Math.floor(ch.x/T),t=G.tl[i],r=G.rg?G.rg[i]:0,lv=G.lv[i];if(t===10||(r===6&&lv>=3))return'gas';if(t===9||t===14)return'arid';if(t===11)return'swamp';if(t===8)return'jungle';return''}
+function zoneTick(h){if(S.inside||S.sleeping||!h)return;const z=zoneOf(S.p),Z=ZONES[z],F=S.flags,hr=hour();
+ if(z!==S.zLast){S.zLast=z;if(Z&&!S.tools[Z.tool]&&!F['zw_'+z]){F['zw_'+z]=1;log(Z.w);S.gm={t:performance.now()+4200,m:Z.w};if(compNear())setTimeout(()=>say(Z.c),1200)}
+  if(z==='jungle'&&chapNow()>=3&&!F.hzNest){F.hzNest=1;S.p.fear=cl(S.p.fear+12);setTimeout(()=>{log('Entre las ramas, a tres metros del suelo, cuelgan restos de jabalíes ensartados. Algo los ha puesto ahí arriba, como una despensa.');clue('En la jungla, la Sombra guarda sus presas colgadas en los árboles. Allí, bajo los árboles, la oscuridad llega antes.');if(compNear())say('Esto es su territorio… Salgamos de aquí antes de que oscurezca.')},600)}}
+ if(!Z||S.tools[Z.tool])return;const grp=[S.p];if(compNear())grp.push(S.c);
+ if(z==='gas'){const lv=G.lv[Math.floor(S.p.y/T)*W+Math.floor(S.p.x/T)],d=(lv>=4?36:18)*h;for(const ch of grp){ch.hp=cl(ch.hp-d);ch.en=cl(ch.en-6*h)}if((S._cough||0)<S.t){S._cough=S.t+20;sfx('breath',.5,0);log('Tosés sin parar: el gas os quema los pulmones.')}checkDeath()}
+ if(z==='arid'&&hr>=11&&hr<17){for(const ch of grp){ch.water=cl(ch.water-10*h);ch.en=cl(ch.en-4*h);if(Math.random()<.15*h)setIll(ch,'fiebre',30)}}
+ if(z==='swamp'){for(const ch of grp)if(Math.random()<.12*h)setIll(ch,'infeccion',30)}
+ if(z==='jungle'){for(const ch of grp)if(Math.random()<.08*h)setIll(ch,'fiebre',30)}
+}
+function horrorHour(){const ch=chapNow(),h=Math.round(hour()),F=S.flags;if(S.myst.temple||S.sleeping)return;const k=S.kid;
+ if(ch>=3&&!F.hzVoice&&h>=21&&h<=23&&!S.inside&&compNear()&&Math.random()<.5){F.hzVoice=1;const C=S.c.name,an=Math.random()*6.28;sfx('wail',.4,Math.cos(an));
+  trySoon(()=>dlg([{text:`Desde la oscuridad, entre los árboles, una voz grita tu nombre. «¡${S.p.name}! ¡Ayúdame, por favor! ¡Estoy aquí!»`},{text:`Es la voz de ${C}. Exactamente su voz.\n\nPero ${C} está a tu lado, blanc${suf(S.c)} como la cal, agarrándote del brazo.`},{who:'c',text:'Eso… eso no soy yo. No vayas. Por lo que más quieras, no vayas.',choices:[{t:'Ir hacia la voz',f:()=>{S.p.fear=cl(S.p.fear+25);monSpawn(an,7);log('La voz se calla de golpe. Algo enorme se mueve hacia ti.')}},{t:`Quedarte con ${C} junto a la luz`,f:()=>{S.p.fear=cl(S.p.fear+15);S.c.fear=cl(S.c.fear+15);aff(2);clue('La Sombra imita las voces. Llamó a gritos con la voz de '+C+'.')}}]}]))}
+ if(ch>=4&&(h===1||h===2||h===3)&&S.raidN!==nightKey()){
+  const vic=[];if(kidF()&&k.mode==='wait')vic.push(['k',S.camps[k.wc]]);if(S.c.mode==='wait'&&!S.c.task){const ci=nearestCamp(S.c);if(ci>=0&&dist(S.c,S.camps[ci])<4*T)vic.push(['c',S.camps[ci]])}
+  for(const[w,cp]of vic){if(!cp||cp.fire.fuel>0||dist(S.p,cp)<15*T||Math.random()>.45)continue;S.raidN=nightKey();const ci=S.camps.indexOf(cp);cp.dmg=Math.min(85,(cp.dmg||0)+30);let lost=0;if(ci===0)for(const it of Object.keys(S.store))if(IT[it]&&IT[it].food&&lost<4){const n=Math.min(S.store[it],2);S.store[it]-=n;lost+=n;if(S.store[it]<=0)delete S.store[it]}
+   if(w==='k'){k.hp=Math.max(10,k.hp-25);famAdd(-4)}else{S.c.hp=cl(S.c.hp-20);S.c.fear=cl(S.c.fear+40)}
+   S.raid={w,ci,lost};S.mon.was=true;S.mon.lx=cp.x;S.mon.ly=cp.y;if(!S.inside&&dist(S.p,cp)<60*T){sfx('wail',.35,0);log(`Muy lejos, desde ${campName(cp)}, te llega un grito que te hiela la sangre.`)}break}}
+}
+function raidCheck(){const R=S.raid;if(!R||UI.mode)return;const cp=S.camps[R.ci];if(!cp||dist(S.p,cp)>5*T)return;S.raid=null;const k=S.kid,C=S.c.name;
+ const st=[{text:`${campName(cp)} está destrozad${'o'}: la entrada arrancada, la leña esparcida, y en la roca, tres surcos profundos que no estaban ayer.${R.lost?' Se ha llevado comida del arcón.':''}`}];
+ if(R.w==='k')st.push({text:`${k.name} está escondido en el rincón más oscuro, con un arañazo en el brazo. No llora. Solo mira la entrada sin parpadear.`},{who:'k',text:'Se apagó el fuego… y vino. Me olía. Me olía y yo no respiraba… ¿Por qué no estabais?',choices:[{t:'Abrazarle y no soltarle',f:()=>{famAdd(3);k.care=cl(k.care+4)}},{t:'«No volverás a quedarte solo de noche»',f:()=>{famAdd(4);S.flags.promNight=1}}]});
+ else st.push({who:'c',text:`(${C} tiembla, con la ropa hecha jirones.) El fuego se apagó y… entró. Me escondí detrás del arcón. Lo tenía tan cerca que oía cómo respiraba.`,choices:[{t:'Abrazar a '+C,f:()=>aff(3)},{t:'«Nunca más te dejo sin fuego»',f:()=>aff(2)}]});
+ dlg(st);clue('Si un refugio se queda sin fuego de noche, la Sombra lo asalta.')}
+function sleepVisit(c,ci,total,finish){const first=total*.55;S.sleeping=true;advance(first);S.sleeping=false;if(S.ended)return;const k=S.kid,kh=kidWithUs(ci),C=S.c.name,cn=compNear();
+ const cont=(extra)=>setTimeout(()=>{sleepPos(ci);UI.mode='zz';UI.zzT=1.4;UI.zzFn=()=>finish(total-first)},0);
+ const attack=()=>{hurt(S.p,monDmg(),'mon');if(kh){k.hp=Math.max(8,k.hp-15)}c.dmg=Math.min(85,(c.dmg||0)+25);S.mon.was=true;S.mon.lx=c.x;S.mon.ly=c.y};
+ const wood=(S.inv.rama||0)>=2||woodN(c)>0,ch=[];
+ if(wood)ch.push({t:'Avivar las brasas',f:()=>{if((S.inv.rama||0)>=2)take('rama',2);else for(const q of['tronco','madera','rama'])if(c.wood&&c.wood[q]){c.wood[q]--;break}c.fire.fuel=Math.max(c.fire.fuel,5);S.p.fear=cl(S.p.fear+10)},next:[{text:'Soplas las brasas con las manos temblando. Una llama prende, luego otra… y en la entrada, dos ojos rojos retroceden despacio hacia la oscuridad.',choices:[{t:'No dormir hasta que amanezca… o intentarlo',f:cont}]}]});
+ if(S.inv.antorcha)ch.push({t:'Encender una antorcha y plantarle cara',f:()=>{take('antorcha');S.torch=Math.max(S.torch||0,60);S.p.fear=cl(S.p.fear+15)},next:[{text:'Te plantas en la entrada con la antorcha en alto. Algo enorme gruñe al otro lado de la luz… y se aleja entre los árboles.',choices:[{t:'Volver dentro',f:cont}]}]});
+ const ok=Math.random()<(kh?.35:.5);
+ ch.push({t:'Quedaros quietos, sin respirar',f:()=>{S.p.fear=cl(S.p.fear+20);if(!ok)attack()},next:[{text:ok?`Pasan minutos eternos.${kh?` ${k.name} tiene la cara hundida en tu pecho.`:''} Al final, los pasos se alejan.`:`${kh?`${k.name} suelta un gemido. `:''}La respiración se detiene. Y entonces entra.`,choices:[{t:ok?'Esperar al amanecer':'…',f:cont}]}]});
+ dlg([{text:rnd(['Te despierta un olor a carne podrida. El fuego se ha apagado. Fuera, muy cerca, algo enorme respira despacio.','Un crujido. Luego otro. Algo arrastra sus garras por la roca de la entrada, muy despacio, como si buscara por dónde entrar.','Silencio. Ni grillos, ni ranas, ni viento. Solo, en la oscuridad de la entrada, un aliento caliente y pesado.'])},...(cn?[{who:'c',text:rnd(['(Te agarra la mano en la oscuridad, sin hacer ruido.) Está aquí…','(Un susurro apenas audible:) No te muevas. Por favor, no te muevas.'])}]:[]),{text:'¿Qué haces?',choices:ch}])}
 /* ---------- familia encontrada ---------- */
 function famAdd(n){S.fam=cl((S.fam||0)+n)}
 function famLabel(){const f=S.fam||0;return f>=75?'Familia':f>=50?'Casi familia':f>=25?'Confianza':'Recién llegados'}
@@ -3065,7 +3108,7 @@ function famEnd(){const k=S.kid,f=S.fam||0,pr=S.promise||0,n=k.name;
  if(f>=40)return` ${n} se queda dormido en cubierta, entre los dos. En el puerto le espera una tía lejana que no sabía nada de él. Os abraza muy fuerte antes de irse. Cada verano pasa un mes con vosotros, y siempre trae un dibujo nuevo.`;
  return` En el puerto, una trabajadora social se lleva a ${n} de la mano. Se gira una última vez para deciros adiós. Quizá, con más noches juntos junto al fuego, ahora seríais una familia.`}
 /* ---------- historia: capítulos, notas, escenas ---------- */
-const CHAP=[{t:'Náufragos',o:'Sobrevivir a los primeros días: un refugio, fuego, agua y comida.'},{t:'El temporal',o:'Resistir el temporal y reparar lo que se lleve el viento.'},{t:'Un nuevo superviviente',o:'Cuidar de Kido y encontrar la forma de entrar en la jungla.'},{t:'La jungla',o:'Explorar la jungla y las ruinas. Buscar los fragmentos del talismán.'},{t:'El volcán',o:'Subir al volcán y al lago, descubrir qué ocultaba el Proyecto Dramah y no perder de vista a Kido.'},{t:'La luz del faro',o:'Abrir el faro, encender su luz para que os encuentren y decidir qué será de vuestra familia.'}];
+const CHAP=[{t:'Náufragos',o:'Sobrevivir a los primeros días: un refugio, fuego, agua y comida.'},{t:'El temporal',o:'Resistir el temporal y reparar lo que se lleve el viento. Y no dejar que se apague el fuego de noche.'},{t:'Un nuevo superviviente',o:'Cuidar de Kido y encontrar la forma de entrar en la jungla.'},{t:'La jungla',o:'Explorar la jungla y las ruinas y buscar los fragmentos del talismán. Bajo los árboles, la Sombra caza en cuanto cae la tarde.'},{t:'El volcán',o:'Subir al volcán y al lago, descubrir qué ocultaba el Proyecto Dramah y no perder de vista a Kido.'},{t:'La luz del faro',o:'Abrir el faro, encender su luz para que os encuentren y decidir qué será de vuestra familia.'}];
 function chapNow(){if(S.myst&&S.myst.frag>=4)return 5;if(S.tools.escalada)return 4;if(S.tools.hacha||S.tools.machete)return 3;if(S.kid&&S.kid.found)return 2;if(S.storm1)return 1;return 0}
 function chapCheck(){const n=chapNow();if(S.chap===undefined){S.chap=n;return}if(n>S.chap){S.chap=n;chapCard(n);log(`Capítulo ${n+1}: ${CHAP[n].t}. ${CHAP[n].o}`)}}
 function chapCard(n){let e=$('#chapc');if(!e){e=document.createElement('div');e.id='chapc';$('#stage').appendChild(e)}e.innerHTML=`<small>Capítulo ${n+1}</small><b>${CHAP[n].t}</b><span>${CHAP[n].o}</span>`;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');sfx('chirp',.4,0)}
@@ -3568,7 +3611,7 @@ function bubble(ch){
  ctx.beginPath();ctx.moveTo(ch.x-4,y+ht);ctx.lineTo(ch.x+4,y+ht);ctx.lineTo(ch.x,y+ht+5);ctx.fill();
  ctx.fillStyle='#1d2a30';lines.forEach((l,i)=>ctx.fillText(l,x+6,y+14+i*12));
 }
-function darkness(){const h=hour();let a=h<5||h>=20.5?.74:h<7?.74*(7-h)/2:h>18.5?.74*(h-18.5)/2:0;if(S.weather==='Tormenta')a=Math.max(a,.38);else if(S.weather==='Lluvia')a=Math.max(a,.22);else if(S.weather==='Nublado')a=Math.max(a,.1);return Math.min(.82,a)}
+function darkness(){const h=hour();let a=h<5||h>=20.5?.74:h<7?.74*(7-h)/2:h>18.5?.74*(h-18.5)/2:0;if(S.weather==='Tormenta')a=Math.max(a,.38);else if(S.weather==='Lluvia')a=Math.max(a,.22);else if(S.weather==='Nublado')a=Math.max(a,.1);a=Math.max(a,(S&&S._cnp||0)*.62);return Math.min(.82,a)}
 let QDPR=1.5,QSM=true,QL=0;const QF={e:16,last:0,hi:0,lo:0};
 function perfQ(t){const ms=(t-(QF.last||t))*1000;QF.last=t;if(ms<=0||ms>250)return;QF.e+=(ms-QF.e)*.05;
  if(QF.e>24){QF.hi+=ms/1000;QF.lo=0;if(QF.hi>1.5&&QL<3){QL++;QF.hi=0;QF.e=16;QDPR=[1.5,1.25,1,.85][QL];QSM=QL<3}}
@@ -3662,7 +3705,7 @@ function update(dt){
  if(S.inside)return updateInside(dt);
  let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
  moving=!!(dx||dy);sprint=!!(keys.shift||UI.runT)&&S.p.en>10;
- if(moving){const n=Math.hypot(dx,dy),tt=tileAt(S.p.x,S.p.y),sp=120*(SLOW[tt]||1)*(onPath(S.p.x,S.p.y)?1.22:1)*(S.p.en<10?.6:1)*(sprint?1.55:1)*(S.weather==='Tormenta'&&!sheltered(S.p)?.55:1)*(S.c.inj&&S.c.lean&&S.c.mode==='follow'&&dist(S.p,S.c)<90?.7:1);if(S.weather==='Tormenta'&&!sheltered(S.p)&&!S.flags.stormOut){S.flags.stormOut=day();say('¿Estás loco? ¡Con esta tempestad no se puede salir! ¡Vuelve dentro!')}else if(S.flags.stormOut&&S.flags.stormOut!==day()&&S.weather!=='Tormenta')S.flags.stormOut=0;step(S.p,dx/n*sp*dt,dy/n*sp*dt);snakeTick();footstep(dt,sprint);S.p.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0)}
+ if(moving){const n=Math.hypot(dx,dy),tt=tileAt(S.p.x,S.p.y),sp=120*(SLOW[tt]||1)*(tt===11?(S.tools.botas?1.2:.72):1)*(onPath(S.p.x,S.p.y)?1.22:1)*(S.p.en<10?.6:1)*(sprint?1.55:1)*(S.weather==='Tormenta'&&!sheltered(S.p)?.55:1)*(S.c.inj&&S.c.lean&&S.c.mode==='follow'&&dist(S.p,S.c)<90?.7:1);if(S.weather==='Tormenta'&&!sheltered(S.p)&&!S.flags.stormOut){S.flags.stormOut=day();say('¿Estás loco? ¡Con esta tempestad no se puede salir! ¡Vuelve dentro!')}else if(S.flags.stormOut&&S.flags.stormOut!==day()&&S.weather!=='Tormenta')S.flags.stormOut=0;step(S.p,dx/n*sp*dt,dy/n*sp*dt);snakeTick();footstep(dt,sprint);S.p.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0)}
  const c=S.c;let tx,ty,stop;
  if(c.mode==='follow'){tx=S.p.x;ty=S.p.y;stop=38}else{const w=S.camps[c.wc||0]||CAVE();tx=w.x+18;ty=w.y-2;stop=4}
  const ddx=tx-c.x,ddy=ty-c.y,d=Math.hypot(ddx,ddy);
@@ -3692,7 +3735,7 @@ function hud(){
 let hudT=0;
 function loop(now){
  const t=now/1000;
- if(S&&scr==='game'&&!S.ended){const dt=Math.min(.05,t-(loop.l||t));update(dt);try{ambUpdate(dt)}catch(e){}if(scr==='game'){draw(t);if(t-hudT>.25){hudT=t;hud();if(S&&!UI.mode)chapCheck();if(S.c&&S.c.task&&S.c.task.done)taskReport()}}}
+ if(S&&scr==='game'&&!S.ended){const dt=Math.min(.05,t-(loop.l||t));update(dt);try{ambUpdate(dt)}catch(e){}if(scr==='game'){draw(t);if(t-hudT>.25){hudT=t;hud();if(S&&!UI.mode){chapCheck();raidCheck()}if(S){S._cnp=(S._cnp||0)+((canopy()?1:0)-(S._cnp||0))*.12}if(S.c&&S.c.task&&S.c.task.done)taskReport()}}}
  else if(AMB.n){AMB.n.dg.gain.value=0;AMB.n.sh.gain.value=0}
  try{musUpdate()}catch(e){}
  loop.l=t;requestAnimationFrame(loop);
